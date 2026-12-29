@@ -1,20 +1,21 @@
 #!/usr/bin/env bash
-# Builds Raven for Android: the official Discord split APKs patched with the Raven
-# loader, the bundled wasm plugins and CSS theme support.
+# Builds Raven for Android: normal Discord's split APKs patched with the Raven
+# loader, the bundled wasm plugins and CSS theme support. The merged APK keeps
+# Discord's package (com.discord) and label, so it installs as normal Discord.
 #
 #   RAVEN_DIR         checkout of ravenwo/raven with the mobile crates (required)
 #   ANDROID_NDK_HOME  Android NDK r27 or newer (required)
-#   DISCORD_VERSION   Discord versionCode to patch (default 359211)
+#   DISCORD_VERSION   Discord versionCode to patch (default 359024, 359.24 Stable)
 #   PLUGINS_DIR       directory of .wasm plugins (default: ravenwo/plugins v1.0.0 zip)
-#   OUT               output APK (default dist/Raven-Android-<version>.apk)
+#   OUT               output APK (default dist/Raven-Discord-<version>.apk)
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 RAVEN_DIR="${RAVEN_DIR:?set RAVEN_DIR to a raven checkout with the mobile crates}"
 ANDROID_NDK_HOME="${ANDROID_NDK_HOME:-${ANDROID_NDK_ROOT:-}}"
 : "${ANDROID_NDK_HOME:?set ANDROID_NDK_HOME to the Android NDK}"
-DISCORD_VERSION="${DISCORD_VERSION:-359211}"
-OUT="${OUT:-$here/dist/Raven-Android-$DISCORD_VERSION.apk}"
+DISCORD_VERSION="${DISCORD_VERSION:-359024}"
+OUT="${OUT:-$here/dist/Raven-Discord-$DISCORD_VERSION.apk}"
 TRACKER="https://tracker.vendetta.rocks/tracker"
 BUILD="$here/build"
 rm -rf "$BUILD"
@@ -72,11 +73,11 @@ done
 
 echo "Patching and signing..."
 "$RAVEN_DIR/target/release/raven-patcher$exe" --merge \
-  --package tools.raven.raven --label Raven --out "$OUT" \
+  --out "$OUT" \
   --loader "$RAVEN_DIR/target/aarch64-linux-android/release/libraven_loader.so" \
   --lib "$RAVEN_DIR/target/aarch64-linux-android/release/libshadowhook_nothing.so" \
   "${pargs[@]}" \
   "$BUILD/splits/base.apk" "$BUILD/splits/config.arm64_v8a.apk" \
   "$BUILD/splits/config.xxhdpi.apk" "$BUILD/splits/config.en.apk"
 
-echo "Raven for Android: $OUT"
+echo "Raven for Discord on Android: $OUT"
