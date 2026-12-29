@@ -21,25 +21,30 @@ rm -rf "$BUILD"
 mkdir -p "$BUILD/plugins" "$BUILD/splits" "$(dirname "$OUT")"
 
 case "$(uname -s)" in
-  MINGW*|MSYS*|CYGWIN*) host=windows-x86_64 ;;
-  *) host=linux-x86_64 ;;
+  MINGW*|MSYS*|CYGWIN*) host=windows-x86_64; exe=.exe ;;
+  *) host=linux-x86_64; exe= ;;
 esac
 TC="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/$host"
-CLANG="$TC/bin/aarch64-linux-android28-clang"
-[ -x "$CLANG" ] || CLANG="$CLANG.cmd"
+tool() { if [ -x "$1" ]; then printf '%s' "$1"; else printf '%s' "$1$2"; fi; }
+CLANG="$(tool "$TC/bin/aarch64-linux-android28-clang" .cmd)"
+CXX="$(tool "$TC/bin/aarch64-linux-android28-clang++" .cmd)"
+AR="$(tool "$TC/bin/llvm-ar" .exe)"
+STRIP="$(tool "$TC/bin/llvm-strip" .exe)"
+clang_include="$(ls -d "$TC"/lib/clang/*/include 2>/dev/null | head -n 1 || true)"
 native() { if command -v cygpath >/dev/null 2>&1; then cygpath -m "$1"; else printf '%s' "$1"; fi; }
-bindgen_args="--target=aarch64-linux-android28 --sysroot=$(native "$TC/sysroot") -isystem $(native "$TC/lib/clang/18/include")"
+sysroot="$(native "$TC/sysroot")"
+bindgen_args="--target=aarch64-linux-android28 --sysroot=$sysroot -isystem $(native "$clang_include") -isystem $sysroot/usr/include -isystem $sysroot/usr/include/aarch64-linux-android"
 
 echo "Building the Raven Android loader..."
 (cd "$RAVEN_DIR" && env \
   CC_aarch64_linux_android="$CLANG" \
-  AR_aarch64_linux_android="$TC/bin/llvm-ar" \
-  CXX_aarch64_linux_android="$TC/bin/aarch64-linux-android28-clang++" \
+  AR_aarch64_linux_android="$AR" \
+  CXX_aarch64_linux_android="$CXX" \
   CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$CLANG" \
   "BINDGEN_EXTRA_CLANG_ARGS_aarch64-linux-android=$bindgen_args" \
   cargo build --release --target aarch64-linux-android -p raven-loader)
-if [ -x "$TC/bin/llvm-strip" ]; then
-  "$TC/bin/llvm-strip" --strip-unneeded "$RAVEN_DIR/target/aarch64-linux-android/release/libraven_loader.so"
+if [ -x "$STRIP" ]; then
+  "$STRIP" --strip-unneeded "$RAVEN_DIR/target/aarch64-linux-android/release/libraven_loader.so"
 fi
 
 echo "Building the patcher..."
@@ -66,7 +71,7 @@ for plugin in "$BUILD"/plugins/*.wasm; do
 done
 
 echo "Patching and signing..."
-"$RAVEN_DIR/target/release/raven-patcher" --merge \
+"$RAVEN_DIR/target/release/raven-patcher$exe" --merge \
   --package tools.raven.raven --label Raven --out "$OUT" \
   --loader "$RAVEN_DIR/target/aarch64-linux-android/release/libraven_loader.so" \
   --lib "$RAVEN_DIR/target/aarch64-linux-android/release/libshadowhook_nothing.so" \
