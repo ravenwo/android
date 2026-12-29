@@ -35,8 +35,10 @@ Releases also keep `Raven-Android-359211-arm64.apk` (v0.3.7-android): the same p
 - Signed with Raven's key (`CN=Raven`), v2 and v3.
 
 The launcher and access-evaluator patches are found by pattern, so they work on Discord 359.24
-Stable as well as 359.11 Alpha. Other Discord versions need the mobile runtime's locators to match
-the build.
+Stable as well as 359.11 Alpha. The mobile runtime's locators match too: `raven-sigscan --check-mobile
+libapp.so` (in `ravenwo/raven`) finds all four mobile locators — access evaluator, color tables,
+viewer star and emoji check — in Discord 359.24 Stable's `libapp.so` and in 359.11 Alpha's. Other
+Discord versions need the locators to match the build.
 
 ## Build
 
