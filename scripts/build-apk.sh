@@ -6,7 +6,7 @@
 #   RAVEN_DIR         checkout of ravenwo/raven with the mobile crates (required)
 #   ANDROID_NDK_HOME  Android NDK r27 or newer (required)
 #   DISCORD_VERSION   Discord versionCode to patch (default 359024, 359.24 Stable)
-#   PLUGINS_DIR       directory of .wasm plugins (default: ravenwo/plugins v1.0.0 zip)
+#   PLUGINS_DIR       directory of packed .wasm plugins (default: ravenwo/plugins v1.0.1 zip)
 #   OUT               output APK (default dist/Raven-Discord-<version>.apk)
 set -euo pipefail
 
@@ -54,12 +54,29 @@ echo "Building the patcher..."
 if [ -n "${PLUGINS_DIR:-}" ]; then
   cp "$PLUGINS_DIR"/*.wasm "$BUILD/plugins/"
 else
-  echo "Downloading the bundled plugins..."
+  echo "Downloading the packed plugins from ravenwo/plugins v1.0.1..."
   zip="$BUILD/plugins.zip"
-  curl -fsSL -o "$zip" "https://github.com/ravenwo/plugins/releases/download/v1.0.0/raven-plugins-wasm-v1.0.0.zip"
+  curl -fsSL -o "$zip" "https://github.com/ravenwo/plugins/releases/download/v1.0.1/raven-plugins-wasm-v1.0.1.zip"
   unzip -q -o "$zip" -d "$BUILD/plugins"
   rm -f "$zip"
 fi
+
+shopt -s nullglob
+wasm=("$BUILD"/plugins/*.wasm)
+shopt -u nullglob
+if [ "${#wasm[@]}" -eq 0 ]; then
+  echo "build-apk.sh: no .wasm plugins found" >&2
+  exit 1
+fi
+for plugin in "${wasm[@]}"; do
+  magic="$(od -An -tx1 -N8 "$plugin" | tr -d ' 
+')"
+  if [ "$magic" != "0061736d0d000100" ]; then
+    echo "build-apk.sh: $(basename "$plugin") is not a WebAssembly component" >&2
+    exit 1
+  fi
+done
+echo "Using ${#wasm[@]} packed WebAssembly plugins"
 
 echo "Downloading Discord $DISCORD_VERSION..."
 for split in base config.arm64_v8a config.xxhdpi config.en; do
