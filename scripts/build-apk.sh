@@ -26,7 +26,7 @@ case "$(uname -s)" in
   *) host=linux-x86_64; exe= ;;
 esac
 TC="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/$host"
-tool() { if [ -x "$1" ]; then printf '%s' "$1"; else printf '%s' "$1$2"; fi; }
+tool() { if [ -n "$2" ] && [ -f "$1$2" ]; then printf '%s' "$1$2"; elif [ -x "$1" ]; then printf '%s' "$1"; else printf '%s' "$1$2"; fi; }
 CLANG="$(tool "$TC/bin/aarch64-linux-android28-clang" .cmd)"
 CXX="$(tool "$TC/bin/aarch64-linux-android28-clang++" .cmd)"
 AR="$(tool "$TC/bin/llvm-ar" .exe)"
